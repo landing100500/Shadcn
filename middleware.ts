@@ -1,0 +1,24 @@
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+
+const isProtectedRoute = createRouteMatcher(["/chat(.*)", "/close"]);
+
+export default clerkMiddleware(async (auth, req) => {
+  const { userId } = await auth();
+
+  // Allow public routes
+  if (req.nextUrl.pathname === "/") {
+    return NextResponse.next();
+  }
+
+  // Protect chat routes
+  if (isProtectedRoute(req)) {
+    if (!userId) {
+      return (await auth()).redirectToSignIn({ returnBackUrl: req.url });
+    }
+    return NextResponse.next();
+  }
+
+  // Allow all other routes
+  return NextResponse.next();
+});
